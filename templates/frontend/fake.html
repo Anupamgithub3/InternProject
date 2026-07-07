@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify News Article — Fake News Detection</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px 80px;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: #16213e;
+            padding: 40px;
+            border-radius: 14px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+            width: 100%;
+            max-width: 850px;
+        }
+        h1 {
+            margin-bottom: 8px;
+            color: #e94560;
+            text-align: center;
+            font-size: 28px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+        textarea {
+            width: 100%;
+            height: 180px;
+            padding: 16px;
+            border-radius: 10px;
+            border: 2px solid #0f3460;
+            background-color: #0f3460;
+            color: #e0e0e0;
+            font-size: 15px;
+            margin-bottom: 18px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        button {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background-color: #e94560;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.25s, transform 0.15s;
+        }
+        button:hover { background-color: #d1304b; }
+        button:active { transform: scale(0.98); }
+
+        /* --- Result Sections --- */
+        .result-box {
+            margin-top: 30px;
+            padding: 24px;
+            background-color: #0f3460;
+            border-radius: 10px;
+        }
+        .result-title {
+            color: #4ecca3;
+            font-size: 19px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .badge-fake { background: #ff4c4c; color: white; }
+        .badge-true { background: #4ecca3; color: #1a1a2e; }
+        .badge-unverified { background: #f0a500; color: #1a1a2e; }
+        .badge-rag { background: #e94560; color: white; }
+        .badge-pattern { background: #533483; color: white; font-size: 11px; padding: 2px 8px; }
+        .badge-news { background: #1a8a4a; color: white; font-size: 11px; padding: 2px 8px; }
+
+        .rag-box {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #1a1a2e;
+            border: 1px solid #e94560;
+            border-radius: 10px;
+        }
+        .rag-title {
+            color: #e94560;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        .rag-explanation {
+            line-height: 1.7;
+            color: #ccc;
+            font-size: 15px;
+        }
+
+        /* --- Evidence Cards --- */
+        .evidence-section {
+            margin-top: 25px;
+        }
+        .evidence-section h3 {
+            color: #4ecca3;
+            font-size: 17px;
+            margin-bottom: 14px;
+        }
+        .evidence-card {
+            background-color: #1a1a2e;
+            border-left: 4px solid #e94560;
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            transition: border-color 0.2s;
+        }
+        .evidence-card.news-cache {
+            border-left-color: #1a8a4a;
+        }
+        .evidence-card .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .evidence-card .card-label {
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .evidence-card .card-score {
+            font-size: 12px;
+            color: #888;
+        }
+        .evidence-card .card-text {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #aaa;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        .evidence-card .card-title {
+            font-size: 14px;
+            color: #ddd;
+            margin-bottom: 4px;
+        }
+
+        /* --- Chat Section --- */
+        .chat-box {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: #0f3460;
+            border-radius: 10px;
+        }
+        .chat-messages {
+            background-color: #1a1a2e;
+            padding: 16px;
+            border-radius: 8px;
+            max-height: 320px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .chat-msg {
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 82%;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .chat-msg.user {
+            align-self: flex-end;
+            background-color: #0f3460;
+            border: 1px solid #4ecca3;
+            color: #e0e0e0;
+        }
+        .chat-msg.assistant {
+            align-self: flex-start;
+            background-color: #e94560;
+            color: white;
+        }
+        .chat-input-row {
+            display: flex;
+            gap: 10px;
+        }
+        .chat-input-row input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #4ecca3;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            font-size: 14px;
+        }
+        .chat-input-row input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        .chat-input-row button {
+            width: auto;
+            padding: 12px 24px;
+            font-size: 14px;
+        }
+
+        .empty-chat {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        .back-link {
+            text-align: center;
+            margin-top: 24px;
+        }
+        .back-link a {
+            color: #4ecca3;
+            text-decoration: none;
+            font-size: 15px;
+        }
+        .back-link a:hover { text-decoration: underline; }
+
+        .hint {
+            font-size: 13px;
+            opacity: 0.7;
+            margin-bottom: 18px;
+        }
+
+        .vector-status {
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Verify News Article</h1>
+        <p class="subtitle">Paste an article to analyze its credibility</p>
+
+        <form method="POST" action="{% url 'faksubmit' %}">
+            {% csrf_token %}
+            <textarea name="textarea" placeholder="Paste the news article text here..." required></textarea>
+            <button type="submit">Analyze Article</button>
+        </form>
+
+        {% if context %}
+        <!-- Step 1: ML Prediction -->
+        <div class="result-box">
+            <div class="result-title">
+                Step 1: Writing Style Analysis (ML Model)
+                <span class="badge {% if context.listdata.0 == 'Fake News' %}badge-fake{% else %}badge-true{% endif %}">
+                    {{ context.listdata.0 }}
+                </span>
+            </div>
+            <p class="hint">The ML model analyzes <em>how</em> the article is written — tone, structure, word patterns — not the actual facts.</p>
+        </div>
+
+        <!-- Step 2: RAG Fact-Check -->
+        {% if context.rag_explanation %}
+        <div class="rag-box">
+            <div class="rag-title">
+                Step 2: RAG Fact-Check (Final Verdict)
+                {% if context.rag_label == "TRUE" %}
+                    <span class="badge badge-true">✓ TRUE</span>
+                {% elif context.rag_label == "FAKE" %}
+                    <span class="badge badge-fake">✗ FAKE</span>
+                {% elif context.rag_label == "UNVERIFIED" %}
+                    <span class="badge badge-unverified">⚠ UNVERIFIED</span>
+                {% else %}
+                    <span class="badge badge-rag">RAG + Gemini</span>
+                {% endif %}
+            </div>
+            <p class="rag-explanation">{{ context.rag_explanation|linebreaksbr }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Step 2B: Retrieved Evidence Cards -->
+        {% if context.retrieved_articles %}
+        <div class="evidence-section">
+            <h3>📚 Evidence Retrieved from Database</h3>
+            {% for article in context.retrieved_articles %}
+            <div class="evidence-card {% if article.source == 'news_cache' %}news-cache{% endif %}">
+                <div class="card-header">
+                    <span class="badge {% if article.label == 'FAKE' %}badge-fake{% elif article.label == 'TRUE' %}badge-true{% else %}badge-news{% endif %}">
+                        {{ article.label }}
+                    </span>
+                    {% if article.source == "labeled_csv" %}
+                        <span class="badge badge-pattern">Narrative Pattern Match</span>
+                    {% elif article.source == "news_cache" %}
+                        <span class="badge badge-news">Recent News Cache</span>
+                    {% endif %}
+                    <span class="card-score">Similarity: {{ article.score }}</span>
+                </div>
+                {% if article.title %}
+                    <div class="card-title">{{ article.title }}</div>
+                {% endif %}
+                <div class="card-text">{{ article.text|truncatechars:400 }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Step 2C: Live News API Results -->
+        {% if context.live_news_articles %}
+        <div class="evidence-section">
+            <h3>🌐 Live News Search Results</h3>
+            <p class="hint">Real-time articles fetched from NewsAPI for cross-referencing.</p>
+            {% for article in context.live_news_articles %}
+            <div class="evidence-card news-cache">
+                <div class="card-header">
+                    <span class="badge badge-news">Live News</span>
+                    <span class="card-score">{{ article.source_name }}</span>
+                    {% if article.published_at %}
+                        <span class="card-score">{{ article.published_at }}</span>
+                    {% endif %}
+                </div>
+                {% if article.title %}
+                    <div class="card-title">
+                        {% if article.url %}
+                            <a href="{{ article.url }}" target="_blank" rel="noopener" style="color:#4ecca3; text-decoration:none;">{{ article.title }}</a>
+                        {% else %}
+                            {{ article.title }}
+                        {% endif %}
+                    </div>
+                {% endif %}
+                <div class="card-text">{{ article.text|truncatechars:350 }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Original Text Snippet -->
+        <p style="margin-top: 20px; opacity: 0.6; font-size: 13px;">
+            <strong>Submitted Article:</strong> {{ context.textarea|truncatechars:200 }}
+        </p>
+
+        {% if context.vector_store_used %}
+            <p class="vector-status">✅ Local vector store active — retrieval from ChromaDB</p>
+        {% else %}
+            <p class="vector-status">⚠️ Vector store not built yet — run <code>python build_vector_store.py</code> to enable semantic retrieval</p>
+        {% endif %}
+
+        <!-- Step 3: Chat Follow-up -->
+        <div class="chat-box">
+            <div class="result-title" style="font-size:17px;">💬 Ask Follow-up Questions</div>
+            <p class="hint">Want to dig deeper? Ask about the verdict, evidence, or anything about the article.</p>
+
+            <div class="chat-messages">
+                {% for msg in chat_history %}
+                    <div class="chat-msg {{ msg.role }}">
+                        <strong>{% if msg.role == 'user' %}You{% else %}AI{% endif %}:</strong>
+                        {{ msg.content }}
+                    </div>
+                {% empty %}
+                    <div class="empty-chat">No questions yet. Ask something about the analysis!</div>
+                {% endfor %}
+            </div>
+
+            <form method="POST" action="{% url 'chat_submit' %}" class="chat-input-row">
+                {% csrf_token %}
+                <input type="text" name="user_message" placeholder="E.g., Why did you reach that verdict? What evidence supports it?" required>
+                <button type="submit">Send</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="back-link">
+            <a href="{% url 'index' %}">&larr; Back to Home</a>
+        </div>
+    </div>
+</body>
+</html>

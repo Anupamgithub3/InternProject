@@ -1,0 +1,9 @@
+Django>=5.0
+pandas
+scikit-learn
+requests
+google-genai
+python-dotenv
+sentence-transformers
+chromadb
+gunicorn

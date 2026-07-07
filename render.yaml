@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: fake-news-detection
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: gunicorn core.wsgi
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: false
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://your-app-name.onrender.com
